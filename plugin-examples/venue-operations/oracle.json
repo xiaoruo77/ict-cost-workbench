@@ -1,0 +1,30 @@
+{
+  "dataset": "synthetic venue operations",
+  "period": "2026-11",
+  "scenario": "actual",
+  "currency": "CNY",
+  "independent_arithmetic": [
+    "Product/service total: 120000+180000+75101+20000+9000 = 404101 cents.",
+    "Intermediate pool: 75101+20000=95101 cents. 1:2 largest remainders allocate 31700 and 63401 cents.",
+    "Rights cost: 9000 cents / 2 = 4500 cents each.",
+    "Concert: (120000+31700+4500)/100 = 1562.00; /20 = 78.10 per show.",
+    "Theatre: (180000+63401+4500)/100 = 2479.01; /25 = 99.1604 per show.",
+    "Budget differences: 1562.00-1500.00 = 62.00; 2479.01-2600.00 = -120.99.",
+    "Concert standard rehearsal cost: (20*.5)*95=950; price effect 12*(100-95)=60; usage effect (12-10)*95=190.",
+    "Theatre standard rehearsal cost: (25*.6)*95=1425; price effect 18*(100-95)=90; usage effect (18-15)*95=285."
+  ],
+  "total": "4041.01",
+  "direct": "3000.00",
+  "indirect": "1041.01",
+  "total_fixed": "1041.01",
+  "total_variable": "3000.00",
+  "unallocated": "0",
+  "objects": {
+    "concert": {"total": "1562.00", "unit": "78.10", "budget_variance": "62.00", "standard_variance": "250.00"},
+    "theatre": {"total": "2479.01", "unit": "99.1604", "budget_variance": "-120.99", "standard_variance": "375.00"},
+    "building-center": {"total": "0"},
+    "equipment-center": {"total": "0"},
+    "rights-center": {"total": "0"}
+  },
+  "anomalies": {"venue_unit_cost_above_target": ["theatre"], "missing_revenue": ["theatre"]}
+}

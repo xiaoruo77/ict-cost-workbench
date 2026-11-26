@@ -1,0 +1,6 @@
+凭证号,成本对象,对象名称,对象类型,演出场次,产出单位,币种,演出单价,记录类型,费用类别,金额,成本池,成本性态,成本性质,期间,消耗数量,消耗单位,消耗单价
+V0001,concert,小型音乐会,service,20,场,CNY,130,entry,rehearsal,1200.00,,variable,direct,2026-11,12,hour,100.00
+V0002,theatre,实验戏剧,service,25,场,CNY,,entry,rehearsal,1800.00,,variable,direct,2026-11,18,hour,100.00
+V0003,building-center,场地费用中心,cost_center,,场,CNY,,pool,building_expense,751.01,building,fixed,indirect,2026-11,,,
+V0004,equipment-center,设备支持中心,cost_center,,场,CNY,,pool,equipment_expense,200.00,equipment,fixed,indirect,2026-11,,,
+V0005,rights-center,授权费用中心,cost_center,,场,CNY,,pool,rights_expense,90.00,rights,fixed,indirect,2026-11,,,

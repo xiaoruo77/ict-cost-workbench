@@ -184,8 +184,9 @@ def _capture_ref(ref, workspace_root, source_root, dataset_id, cache=None):
                 mk = ("manifest", scope_key, manifest)
                 if mk not in cache:
                     raw_manifest = manifest.read_bytes()
-                    cache[mk] = (json.loads(raw_manifest.decode("utf-8")).get("schema", {}), _sha(raw_manifest))
-                mapping, manifest_sha = cache[mk]
+                    document = json.loads(raw_manifest.decode("utf-8"))
+                    cache[mk] = (document.get("schema", {}), _sha(raw_manifest), document.get("storage_format"))
+                mapping, manifest_sha, storage_format = cache[mk]
                 selector = ref.get("selector", "")
                 rollup=re.fullmatch(r"raw_composite\.object_rollups\[(\d{1,2})\]",selector) if isinstance(selector,str) else None
                 if _is_extended_configuration_selector(selector):
@@ -285,7 +286,7 @@ def _capture_ref(ref, workspace_root, source_root, dataset_id, cache=None):
                         evidence.update(status="selector_not_found",sha256=manifest_sha)
                         return evidence
                     mapping={"scope":scope,"configuration":value}
-                elif "completeness" in mapping and isinstance(selector, str):
+                elif ("completeness" in mapping or storage_format == "costing-plugin-dataset/1") and isinstance(selector, str):
                     selected = mapping
                     path = []
                     if selector.startswith("completeness."):
@@ -473,6 +474,17 @@ def _report(snapshot, *, historical_recognition_scope=False):
              f"分析编号：{snapshot['analysis_id']}；数据与结果版本：{snapshot['revision']}。",
              "以下表格、图表、问答和来源附录均来自此不可变分析快照。金额展示保留两位小数，核算保留Decimal精度；精确值保存在快照JSON中。", "",
              "## 二、汇总与资料完整性", ""]
+    model = r.get("platform_contract")
+    if model:
+        heading = lines.index("## 二、汇总与资料完整性")
+        lines[heading:heading] = [
+            f"插件：{_cell(r['plugin_id'])} {_cell(model['plugin_version'])}。数据模型：{_cell(model['model_version'])}。计算规则：{_cell(model['calculation_rule_version'])}。",
+            f"配置校验值：{_cell(model['configuration_sha256'])}。",
+            f"账务范围：{_cell(model['accounting_basis'])}。",
+            *["- 核算假设：" + _cell(x) for x in model["assumptions"]],
+            *["- 已知限制：" + _cell(x) for x in model["limitations"]],
+            "",
+        ]
     if r.get('business_views'):
         lines[lines.index('## 二、汇总与资料完整性'):lines.index('## 二、汇总与资料完整性')] = [
             '行业配置：' + _cell(c.get('industry', '未声明')) + '；插件版本：' + _cell(c.get('plugin_version', '未声明')) + '。',
@@ -481,6 +493,9 @@ def _report(snapshot, *, historical_recognition_scope=False):
             ("已知收入", totals.get("known_revenue")), ("经营毛差", totals.get("total_operating_margin")),
             ("变动成本", totals.get("total_variable_cost")), ("固定成本", totals.get("total_fixed_cost")),
             ("未分配成本", totals.get("unallocated_cost"))]
+    if model:
+        classified = model["cost_classification"]
+        rows[1:1] = [("直接成本", classified["direct_cost"]), ("间接成本", classified["indirect_cost"])]
     lines += _table(["指标", f"金额（{currency}）"], [(label, _number(value)) for label, value in rows])
     if totals.get("total_revenue") is None:
         lines += ["", "收入资料不足，无法判断整体盈利或亏损；已知部分收入不能代替总收入。"]
@@ -514,6 +529,13 @@ def _report(snapshot, *, historical_recognition_scope=False):
                       "差异 = 本次成本减去预算；正值表示超出预算。", ""]
             lines += _table(["匹配对象数", "本次成本", "预算成本", "差异"], [
                 [len(budgets), _number(actual), _number(budget), _number(delta)]])
+    if model and r.get("standard_variances"):
+        lines += ["", "### 标准成本差异", ""] + _table(
+            ["成本对象", "成本项目", "价格差异", "用量差异", "合计"], [
+                [x["object_id"], x["element_id"], _number(x.get("price_variance")),
+                 _number(x.get("usage_variance")), _number(x.get("total_variance"))]
+                for x in r["standard_variances"]
+            ])
     coverage = r.get("coverage")
     if coverage:
         table_gap = [""] if c.get("report_layout_version") == 2 else []
@@ -882,7 +904,7 @@ def _verify_bundle_sources(result, workspace_root, dataset_id):
         raise ValueError('多来源快照缺少原始文件清单')
 
 
-def create_snapshot(payload, workspace_root, source_root, context):
+def create_snapshot(payload, workspace_root, source_root, context, *, expected_source_hashes=None):
     result = copy.deepcopy(payload.get("result", payload))
     context = copy.deepcopy(context)
     for key in ("dataset_id", "period", "scenario"):
@@ -896,6 +918,10 @@ def create_snapshot(payload, workspace_root, source_root, context):
     _verify_bundle_sources(result, workspace_root, context['dataset_id'])
     source_cache = {}
     evidence = [_capture_ref(ref, workspace_root, source_root, context["dataset_id"], source_cache) for _, ref in sorted(refs.items())]
+    if expected_source_hashes and any(
+            ev["source_uri"] in expected_source_hashes
+            and ev.get("sha256") != expected_source_hashes[ev["source_uri"]] for ev in evidence):
+        raise ValueError("捕获的原始凭证与核算输入不一致")
     bundle = (result.get('recognition') or {}).get('source_bundle')
     if bundle:
         expected = {s['source_uri']: s['sha256'] for s in bundle['sources']}

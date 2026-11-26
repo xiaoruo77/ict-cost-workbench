@@ -1,10 +1,10 @@
 # 代码来源与第三方组件说明
 
-本文件列出实际使用方向和许可核对入口，不给整个既有项目作统一授权结论。原项目源码、继承模板与本次新增改造需要分别追溯；未发现足以证明上游完整授权范围的材料时，不能添加“全部原创”或全仓库 Apache/MIT 声明。当前未执行公共仓库、镜像或资料发布。
+本文件列出实际使用方向和许可核对入口，不给整个既有项目作统一授权结论。原项目源码、继承模板与本次新增改造需要分别追溯；未发现足以证明上游完整授权范围的材料时，不能添加“全部原创”或全仓库 Apache/MIT 声明。公开版源码、合成样例和部署模板的范围见 [RELEASE-SCOPE.json](RELEASE-SCOPE.json)。历史资料及原部署环境的文件未随仓库发布。
 
 ## 1. 版本证据
 
-Python 直接及传递依赖以 [requirements.lock](requirements.lock) 为准；安装是否一致以同一镜像中的 `pip check` 和包清单为准。旧文档手写版本不是当前锁定结果。系统工具和字体以 Dockerfile、镜像软件包清单及对应发行包的版权文件为准。入口：[Dockerfile.ict](Dockerfile.ict)、[前端 index](server/static/index.html)。
+Python 直接及传递依赖以 [requirements.lock](requirements.lock) 为准；安装是否一致以同一镜像中的 `pip check` 和包清单为准。旧文档手写版本不是当前锁定结果。系统工具和字体以 Dockerfile、镜像软件包清单及对应发行包的版权文件为准。公开版入口见 [V2 依赖锁](deploy/v2/requirements.lock)、[V2 Dockerfile](deploy/v2/Dockerfile) 和 [前端入口](server/static/index.html)。
 
 ## 2. 主要依赖和来源
 
@@ -13,6 +13,7 @@ Python 直接及传递依赖以 [requirements.lock](requirements.lock) 为准；
 | FastAPI | HTTP 应用 | [项目 LICENSE（MIT）](https://github.com/fastapi/fastapi/blob/master/LICENSE) |
 | Starlette、Uvicorn、HTTPX、Pydantic | ASGI、服务与请求/数据处理 | [Starlette](https://github.com/Kludex/starlette)、[Uvicorn](https://github.com/Kludex/uvicorn)、[HTTPX](https://github.com/encode/httpx)、[Pydantic](https://github.com/pydantic/pydantic) 的实际版本 LICENSE |
 | LangChain / LangGraph / langchain-openai | 可选模型客户端、工具与 Agent 编排 | [LangChain](https://github.com/langchain-ai/langchain)、[LangGraph](https://github.com/langchain-ai/langgraph) 的实际分发包 LICENSE |
+| MCP Python SDK、ReportLab | 独立 MCP 服务与 V2 PDF 导出 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) 及 [ReportLab](https://pypi.org/project/reportlab/) 的实际分发许可 |
 | python-docx、openpyxl、xlrd | Word、电子表格读写 | 对应锁定分发包中的 LICENSE 与项目元数据 |
 | pandas、NumPy、Matplotlib | 表格处理与图表 | [pandas](https://github.com/pandas-dev/pandas)、[NumPy](https://github.com/numpy/numpy)、[Matplotlib](https://github.com/matplotlib/matplotlib) 的实际版本许可文件 |
 | PyMuPDF / MuPDF | PDF 提取与检查 | [官方 License and Copyright](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright) |

@@ -9,6 +9,9 @@ wiki/
 reports/
 evidence/
 .runtime/
+runtime/
+secret/
+state/
 references/templates/
 references/industry_taxonomies/*.docx
 *.sqlite*

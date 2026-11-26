@@ -56,8 +56,8 @@ sys.path.insert(0, str(WIKI_ROOT / "scripts"))
 import report_facts as RF  # noqa: E402
 from errors import AgentError, ConfigError, DataMissing  # noqa: E402
 
-app = FastAPI(title="基于 llm-wiki 的智能分析面板 API", version="1.0.0",
-              description="只读。数据来自 llm-wiki 知识库（证据可溯）。")
+app = FastAPI(title="通用成本智能分析平台 API", version="2.0.0",
+              description="成本核算、插件工作区和可追溯报告。")
 
 
 # ---------------------------------------------------------------------------
@@ -1929,10 +1929,7 @@ def _set_session_cookies(resp: JSONResponse, sid: str) -> None:
 
 
 def _client_ip(request: Request) -> str:
-    """取客户端 IP。反代后面取 X-Forwarded-For 的第一段。"""
-    fwd = request.headers.get("x-forwarded-for", "")
-    if fwd:
-        return fwd.split(",")[0].strip()
+    """Use the ASGI peer after trusted-proxy normalization by the server."""
     return request.client.host if request.client else ""
 
 
@@ -2906,6 +2903,14 @@ def rpa_retry(user=Depends(_require_costing_user)):
 # ---------------------------------------------------------------------------
 # 静态前端
 # ---------------------------------------------------------------------------
+
+if __package__:
+    from .v2_web import register_v2_web
+else:
+    from v2_web import register_v2_web
+
+register_v2_web(app, _require_costing_user, _ws, WIKI_ROOT)
+
 
 if STATIC.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")

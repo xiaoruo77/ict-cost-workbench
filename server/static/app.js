@@ -3502,6 +3502,7 @@ const WORKBENCH_NAV = [
   { id: "home", label: "工作概览", short: "概览" },
   { id: "data", label: "数据接入", short: "数据" },
   { id: "costing", label: "成本核算", short: "核算" },
+  { id: "plugins", label: "插件工作区", short: "插件" },
   { id: "reports", label: "报告与追溯", short: "报告" },
   { id: "docs", label: "资料中心", short: "资料" }
 ];
@@ -3844,6 +3845,11 @@ function App() {
     return html`<${LoginPage} onAuthed=${onAuthed} notice=${notice}
       onGuest=${() => { setGuest(true); go("home"); }} />`;
   }
+  if (!me && tab === "plugins") {
+    returnRoute.current = "plugins";
+    return html`<${LoginPage} onAuthed=${onAuthed} notice="登录后进入插件工作区"
+      onGuest=${() => { setGuest(true); go("home"); }} />`;
+  }
   if (!me && tab === "login") return html`<${LoginPage} onAuthed=${onAuthed} notice=${notice}
     onGuest=${() => { setGuest(true); go("home"); }} />`;
   const identity = workspaceIdentity(me) || "guest";
@@ -3866,6 +3872,7 @@ function App() {
         ${tab === "home" || (me && tab === "login") ? html`<${WorkbenchOverview} key=${"home:" + identity} me=${me} onNeedLogin=${() => needLogin("home")} />` : null}
         ${tab === "data" ? html`<${WorkbenchData} key=${"data:" + identity} me=${me} onNeedLogin=${() => needLogin("data")} />` : null}
         ${tab === "costing" ? html`<${CostingPlatform} key=${"costing:" + identity} me=${me} onNeedLogin=${() => needLogin("costing")} />` : null}
+        ${tab === "plugins" ? html`<${V2PluginWorkspace} key=${"plugins:" + identity} />` : null}
         ${tab === "reports" ? html`<${WorkbenchReports} key=${"reports:" + identity} me=${me} onNeedLogin=${() => needLogin("reports")} />` : null}
         ${tab === "docs" ? html`<${WorkbenchDocuments} key=${"docs:" + identity} me=${me} onNeedLogin=${() => needLogin("docs")} onAuthed=${refreshMe} />` : null}
         ${tab === "legacy" ? html`<${LegacyHome} key=${"legacy:" + identity} me=${me} onNeedLogin=${() => needLogin("docs")} onAuthed=${refreshMe} />` : null}

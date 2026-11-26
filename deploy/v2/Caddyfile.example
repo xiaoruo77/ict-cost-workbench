@@ -1,0 +1,13 @@
+# Set a domain already authorized for this service before loading the site.
+{$COST_V2_DOMAIN} {
+	@cost path /mcp /api/health /api/v2/artifacts/*
+	handle @cost {
+		request_body {
+			max_size 8388608
+		}
+		reverse_proxy 127.0.0.1:18779
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

@@ -1,0 +1,63 @@
+{
+  "id": "venue-operations",
+  "version": "1.0.0",
+  "name": "演出场馆运营",
+  "description": "按演出系列统计排练、设备、场地和授权成本，按使用动因分摊。",
+  "domains": ["演出运营", "场馆服务"],
+  "schema_version": 1,
+  "engine_api": 1,
+  "dependencies": {},
+  "mapping": {
+    "adapter": "mapped_csv",
+    "input_file": "ledger",
+    "required_headers": {
+      "ledger": ["凭证号", "成本对象", "对象名称", "对象类型", "演出场次", "产出单位", "币种", "演出单价", "记录类型", "费用类别", "金额", "成本池", "成本性态", "成本性质", "期间", "消耗数量", "消耗单位", "消耗单价"]
+    },
+    "schema": {
+      "currency": "CNY",
+      "columns": {
+        "object_id": "成本对象",
+        "object_name": "对象名称",
+        "object_kind": "对象类型",
+        "quantity": "演出场次",
+        "quantity_unit": "产出单位",
+        "currency": "币种",
+        "selling_price": "演出单价",
+        "record_type": "记录类型",
+        "cost_element": "费用类别",
+        "amount": "金额",
+        "pool_id": "成本池",
+        "behavior": "成本性态",
+        "cost_type": "成本性质",
+        "period": "期间",
+        "entry_quantity": "消耗数量",
+        "entry_unit": "消耗单位",
+        "unit_rate": "消耗单价"
+      },
+      "row_identity": ["凭证号"],
+      "pool_options": {
+        "equipment": {"include_incoming": true}
+      },
+      "allocation_rules": [
+        {"rule_id": "building-to-equipment", "pool_id": "building", "method": "direct", "target_ids": ["equipment-center"], "stage": 1},
+        {"rule_id": "equipment-hours", "pool_id": "equipment", "method": "labor_hours", "driver_id": "approved-lighting-hours", "driver_name": "批准灯光使用时数", "driver_unit": "hour", "weights": {"concert": "1", "theatre": "2"}, "target_ids": ["concert", "theatre"], "stage": 2},
+        {"rule_id": "equal-rights", "pool_id": "rights", "method": "equal", "target_ids": ["concert", "theatre"], "stage": 1}
+      ],
+      "benchmarks": [
+        {"object_id": "concert", "scenario": "budget", "total_cost": "1500.00", "currency": "CNY"},
+        {"object_id": "theatre", "scenario": "budget", "total_cost": "2600.00", "currency": "CNY"}
+      ],
+      "standard_costs": [
+        {"object_id": "concert", "element_id": "rehearsal", "quantity_per_output": "0.5", "quantity_unit": "hour", "standard_rate": "95.00", "currency": "CNY"},
+        {"object_id": "theatre", "element_id": "rehearsal", "quantity_per_output": "0.6", "quantity_unit": "hour", "standard_rate": "95.00", "currency": "CNY"}
+      ]
+    }
+  },
+  "contract": {
+    "assumptions": ["直接归集排练投入。场地费用先转入设备支持中心，按已批准的灯光使用时数分配。授权成本在两个系列间等额分配。"],
+    "limitations": ["合成凭证仅包含演出服务成本，不包含应收、现金、存货或期间费用。预算和动因由配置提供。"],
+    "anomalies": [
+      {"code": "venue_unit_cost_above_target", "metric": "unit_cost", "op": "gt", "threshold": "95", "message": "每场演出的单位成本超过配置阈值 95 元。"}
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+[Unit]
+Description=ICT cost platform V2 service and MCP endpoint
+After=network.target
+
+[Service]
+Type=simple
+User=ict-cost-v2
+Group=ict-cost-v2
+WorkingDirectory=/opt/ict-cost-v2/source
+EnvironmentFile=/etc/ict-cost-v2/runtime.env
+Environment=PYTHONPATH=/opt/ict-cost-v2/source/scripts:/opt/ict-cost-v2/source/server
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+Environment=MPLCONFIGDIR=/var/lib/ict-cost-v2/.matplotlib
+ExecStart=/opt/ict-cost-v2/.venv/bin/python -m uvicorn v2_mcp:app --host 127.0.0.1 --port 18779 --no-access-log --no-server-header --log-config /opt/ict-cost-v2/source/deploy/v2/logging.json
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+StateDirectory=ict-cost-v2
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

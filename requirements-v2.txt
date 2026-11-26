@@ -1,0 +1,3 @@
+# Full Web and MCP development/verification set, Linux CPython 3.13.16.
+-r requirements.lock
+-r deploy/v2/requirements.lock

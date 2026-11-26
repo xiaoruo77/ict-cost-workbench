@@ -1,0 +1,32 @@
+{
+  "id": "generic-csv",
+  "version": "1.0.0",
+  "name": "通用 CSV 成本台账",
+  "description": "使用显式 JSON 字段映射接入自定义成本台账。",
+  "domains": [
+    "通用成本台账"
+  ],
+  "schema_version": 1,
+  "engine_api": 1,
+  "dependencies": {},
+  "mapping": {
+    "adapter": "mapped_csv",
+    "input_file": "ledger",
+    "schema": {},
+    "allow_user_schema": true
+  },
+  "contract": {
+    "assumptions": [
+      "输入金额已经按业务规则识别为成本。"
+    ],
+    "limitations": [
+      "期间费用、库存与在制品、结算和现金流须先按会计口径分类。"
+    ],
+    "formats": [
+      "json",
+      "xlsx",
+      "docx",
+      "pdf"
+    ]
+  }
+}

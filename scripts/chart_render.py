@@ -30,16 +30,19 @@ from __future__ import annotations
 
 import sys
 import math
+import os
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cost_conventions import as_decimal
+from cost_core.numbers import as_decimal
 
 
 def _plot_number(value: Any) -> float:
     """RF display values must become numeric data, never categorical y labels."""
-    parsed = as_decimal(value)
+    parsed = as_decimal(value.strip().rstrip("%") if isinstance(value, str) else value)
     return float(parsed) if parsed is not None else math.nan
 
 # ---- 与看板一致的配色（同一套视觉语言，图放进文档里才对得上）----
@@ -52,14 +55,37 @@ SERIES_COLORS = ["#0F766E", "#0891B2", "#F59E0B", "#6366F1", "#C2410C"]
 
 # 中文字体候选。Windows 上 msyh(微软雅黑) 最稳；黑体作备选。
 _FONT_CANDIDATES = [
-    "C:/Windows/Fonts/msyh.ttc",      # 微软雅黑
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/NotoSansSC-VF.ttf",      # 微软雅黑
     "C:/Windows/Fonts/simhei.ttf",    # 黑体
     "C:/Windows/Fonts/simsun.ttc",    # 宋体
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",   # Linux
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+    "/mnt/c/Windows/Fonts/NotoSansSC-VF.ttf",
+    "/mnt/c/Windows/Fonts/msyh.ttc",
+    "/mnt/c/Windows/Fonts/simsun.ttc",
     "/System/Library/Fonts/PingFang.ttc",                       # macOS
 ]
 
 _font_ready = False
+
+
+def _font_paths():
+    override = os.environ.get("COSTING_CJK_FONT")
+    if override:
+        return [override]
+    discovered = []
+    if shutil.which("fc-list"):
+        try:
+            command = subprocess.run(
+                ["fc-list", "-f", "%{file}\\n", ":lang=zh"],
+                capture_output=True, check=True, timeout=5, text=True, encoding="utf-8",
+            )
+            discovered = command.stdout.splitlines()
+        except (OSError, subprocess.SubprocessError, UnicodeError):
+            pass
+    return list(dict.fromkeys([*_FONT_CANDIDATES, *discovered]))
 
 
 def _setup_font() -> str:
@@ -74,13 +100,18 @@ def _setup_font() -> str:
     import matplotlib
     matplotlib.use("Agg")              # 无 GUI 后端；服务器上没有显示器
     from matplotlib import font_manager
+    from matplotlib.ft2font import FT2Font
 
-    for p in _FONT_CANDIDATES:
+    candidates = _font_paths()
+    for p in candidates:
         if Path(p).exists():
             try:
+                face = FT2Font(p)
+                if not all(face.get_char_index(ord(char)) for char in "成本费用"):
+                    continue
                 font_manager.fontManager.addfont(p)
                 name = font_manager.FontProperties(fname=p).get_name()
-                matplotlib.rcParams["font.family"] = name
+                matplotlib.rcParams["font.family"] = [name, "DejaVu Sans"]
                 matplotlib.rcParams["axes.unicode_minus"] = False  # 负号不显示成方框
                 _font_ready = True
                 return name
@@ -88,7 +119,7 @@ def _setup_font() -> str:
                 continue
     raise RuntimeError(
         "找不到可用的中文字体，图表里的汉字会渲染成方框。\n"
-        "  已尝试：" + "、".join(_FONT_CANDIDATES))
+        "  可通过 COSTING_CJK_FONT 指定含中文字符的字体文件。已尝试：" + "、".join(candidates))
 
 
 def _style_axes(ax: Any) -> None:
